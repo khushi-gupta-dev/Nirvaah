@@ -1,5 +1,5 @@
 /**
- * NIRVAAH Service Worker v8
+ * NIRVAAH Service Worker v9
  * - Offline cached app shell
  * - True background sync for offline complaints
  */
@@ -7,7 +7,7 @@
 importScripts('/js/indexeddb.js');
 
 const CACHE_PREFIX = 'nirvaah-';
-const CACHE_NAME = 'nirvaah-v8';
+const CACHE_NAME = 'nirvaah-v9';
 const ASSETS_TO_CACHE = [
   '/offline-report.html',
   '/css/govt-theme.css',
@@ -21,7 +21,7 @@ const ASSETS_TO_CACHE = [
 // INSTALL — cache app shell
 // =============================================================
 self.addEventListener('install', (event) => {
-  console.log('[SW v8] Installing, caching app assets...');
+  console.log('[SW v9] Installing, caching app assets...');
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS_TO_CACHE))
     .then(() => self.skipWaiting())
@@ -32,7 +32,7 @@ self.addEventListener('install', (event) => {
 // ACTIVATE — Clean old caches
 // =============================================================
 self.addEventListener('activate', (event) => {
-  console.log('[SW v8] Activating...');
+  console.log('[SW v9] Activating...');
   event.waitUntil(
     caches.keys().then(keys =>
       Promise.all(
@@ -102,6 +102,9 @@ self.addEventListener('sync', (event) => {
     console.log('[SW] Background sync triggered');
     event.waitUntil(
       (typeof globalThis !== 'undefined' ? globalThis : self).NirvaahDB.syncPendingComplaints()
+        .then(result => {
+          if (result.failed) throw new Error(`${result.failed} complaint(s) still need syncing`);
+        })
     );
   }
 });

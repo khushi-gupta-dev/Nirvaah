@@ -6,6 +6,7 @@
 const DB_NAME = 'nirvaah-db';
 const DB_VERSION = 1;
 const STORE_NAME = 'pending-complaints';
+let activeSync = null;
 
 // ============================================================
 // OPEN DATABASE
@@ -78,6 +79,52 @@ const removePendingComplaint = async (id) => {
   });
 };
 
+// Claim an item atomically so a foreground reconnect and service-worker
+// Background Sync cannot upload the same complaint at the same time.
+const claimPendingComplaint = async (id) => {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    let claimed = false;
+    const req = store.get(id);
+    req.onsuccess = () => {
+      const item = req.result;
+      const leaseExpired = !item?.syncingAt || Date.now() - item.syncingAt > 120000;
+      if (item && !item.synced && (!item.syncing || leaseExpired)) {
+        item.syncing = true;
+        item.syncingAt = Date.now();
+        store.put(item);
+        claimed = true;
+      }
+    };
+    req.onerror = () => reject(req.error);
+    tx.oncomplete = () => resolve(claimed);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('Could not claim queued complaint'));
+  });
+};
+
+const releasePendingComplaint = async (id) => {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    const req = store.get(id);
+    req.onsuccess = () => {
+      if (req.result) {
+        req.result.syncing = false;
+        delete req.result.syncingAt;
+        store.put(req.result);
+      }
+    };
+    req.onerror = () => reject(req.error);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('Could not release queued complaint'));
+  });
+};
+
 // ============================================================
 // COUNT PENDING COMPLAINTS (for offline banner)
 // ============================================================
@@ -89,17 +136,21 @@ const countPending = async () => {
 // ============================================================
 // SYNC PENDING COMPLAINTS (upload when back online)
 // ============================================================
-const syncPendingComplaints = async () => {
+const runPendingSync = async (tokenOverride = null) => {
   if (typeof navigator !== 'undefined' && 'onLine' in navigator && !navigator.onLine) {
-    return { synced: 0, failed: 0 };
+    return { synced: 0, failed: 0, errors: [] };
   }
 
   const pending = await getPendingComplaints();
   let synced = 0;
   let failed = 0;
+  const errors = [];
 
   for (const item of pending) {
+    if (!(await claimPendingComplaint(item.id))) continue;
     try {
+      const token = tokenOverride || item.token;
+      if (!token) throw new Error('Sign in to upload this queued report.');
       const formData = new FormData();
       formData.append('title', item.title);
       formData.append('description', item.description);
@@ -113,10 +164,7 @@ const syncPendingComplaints = async () => {
         item.images.forEach(file => formData.append('images', file));
       }
 
-      const headers = {};
-      if (item.token) {
-        headers['Authorization'] = `Bearer ${item.token}`;
-      }
+      const headers = { Authorization: `Bearer ${token}` };
 
       const response = await fetch('/api/complaints', {
         method: 'POST',
@@ -128,16 +176,28 @@ const syncPendingComplaints = async () => {
         await removePendingComplaint(item.id);
         synced++;
       } else {
-        console.error('Failed to sync complaint', item.id, await response.text());
+        let detail = await response.text();
+        try { detail = JSON.parse(detail).message || detail; } catch (_) { /* Keep response text. */ }
+        errors.push({ id: item.id, status: response.status, message: detail || `Upload failed (${response.status}).` });
+        console.error('Failed to sync complaint', item.id, response.status, detail);
         failed++;
+        await releasePendingComplaint(item.id);
       }
     } catch (e) {
       console.error('Network/sync error for complaint', item.id, e);
       failed++;
+      errors.push({ id: item.id, message: e.message || 'Upload failed.' });
+      await releasePendingComplaint(item.id);
     }
   }
 
-  return { synced, failed };
+  return { synced, failed, errors };
+};
+
+const syncPendingComplaints = (tokenOverride = null) => {
+  if (activeSync) return activeSync;
+  activeSync = runPendingSync(tokenOverride).finally(() => { activeSync = null; });
+  return activeSync;
 };
 
 const root = typeof globalThis !== 'undefined' ? globalThis : self;

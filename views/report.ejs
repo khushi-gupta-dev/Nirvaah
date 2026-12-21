@@ -91,12 +91,14 @@
         <div class="form-group">
           <label class="form-label" data-i18n="titleLabel"><%= __('titleLabel') %></label>
           <input type="text" class="report-input" id="title" data-i18n-placeholder="titlePlaceholder" placeholder="<%= __('titlePlaceholder') %>" maxlength="100" required>
+          <div class="text-danger text-sm hidden mt-1" id="titleErr">Title is required.</div>
         </div>
         
         <div class="form-group mt-2">
           <label class="form-label" data-i18n="descLabel"><%= __('descLabel') %></label>
           <textarea class="report-textarea" id="description" rows="5" data-i18n-placeholder="descPlaceholder" placeholder="<%= __('descPlaceholder') %>" maxlength="1000" required oninput="document.getElementById('descCount').textContent=this.value.length+' / 1000'"></textarea>
           <div style="text-align:right;font-size:0.8rem;color:var(--report-muted)" id="descCount">0 / 1000</div>
+          <div class="text-danger text-sm hidden mt-1" id="descErr">Description is required.</div>
         </div>
         
         <div class="report-actions between">
@@ -226,7 +228,28 @@ dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag
 let files = [], selCat = '', step = 1, map, marker;
 
 function handleImages(f) {
-  files = [...files, ...Array.from(f)].slice(0, 5);
+  const incoming = Array.from(f);
+  const invalid = incoming.find(file => !/^image\/(jpeg|jpg|png|webp|gif)$/.test(file.type));
+  if (invalid) {
+    const imgErr = document.getElementById('imgErr');
+    imgErr.textContent = 'Only JPG, PNG, WEBP, or GIF images are allowed.';
+    imgErr.classList.remove('hidden');
+    return;
+  }
+  const tooLarge = incoming.find(file => file.size > 5 * 1024 * 1024);
+  if (tooLarge) {
+    const imgErr = document.getElementById('imgErr');
+    imgErr.textContent = 'Each image must be 5 MB or smaller.';
+    imgErr.classList.remove('hidden');
+    return;
+  }
+  if (files.length + incoming.length > 5) {
+    const imgErr = document.getElementById('imgErr');
+    imgErr.textContent = 'A maximum of five images is allowed.';
+    imgErr.classList.remove('hidden');
+    return;
+  }
+  files = [...files, ...incoming];
   document.getElementById('imgErr').classList.add('hidden');
   document.getElementById('previewGrid').innerHTML = files.map((f,i) =>
     `<div class="preview-item"><img src="${URL.createObjectURL(f)}" alt="Preview"><button type="button" title="Remove image" onclick="files.splice(${i},1);document.getElementById('previewGrid').innerHTML='';handleImages(new DataTransfer().files)" class="preview-remove"><svg style="width:16px;height:16px" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></div>`
@@ -255,7 +278,22 @@ function goStep(n) {
   if (n > step) {
     if (step === 1 && !files.length) { document.getElementById('imgErr').classList.remove('hidden'); return; }
     if (step === 1 && !selCat) { document.getElementById('catErr').classList.remove('hidden'); return; }
-    if (step === 2 && !document.getElementById('title').value.trim()) { alert('Please enter a title.'); return; }
+    if (step === 2) {
+      const title = document.getElementById('title').value.trim();
+      const description = document.getElementById('description').value.trim();
+      if (!title) {
+        document.getElementById('titleErr').classList.remove('hidden');
+        document.getElementById('title').focus();
+        return;
+      }
+      document.getElementById('titleErr').classList.add('hidden');
+      if (!description) {
+        document.getElementById('descErr').classList.remove('hidden');
+        document.getElementById('description').focus();
+        return;
+      }
+      document.getElementById('descErr').classList.add('hidden');
+    }
   }
   
   document.getElementById(`step${step}`).classList.add('hidden');
@@ -325,14 +363,20 @@ function autoLocation() {
   document.getElementById('locLoading').classList.remove('hidden');
   navigator.geolocation.getCurrentPosition(
     p => { document.getElementById('locLoading').classList.add('hidden'); setLocation(p.coords.latitude, p.coords.longitude); },
-    () => { document.getElementById('locLoading').classList.add('hidden'); alert('Could not get location. Click on the map.'); },
+    () => {
+      document.getElementById('locLoading').classList.add('hidden');
+      document.getElementById('locErr').textContent = 'Could not get your location. Click on the map instead.';
+      document.getElementById('locErr').classList.remove('hidden');
+      showToast('Location unavailable', 'Could not get your location. Click on the map instead.', 'error');
+    },
     { enableHighAccuracy: true, timeout: 10000 }
   );
 }
 
 async function saveOffline() {
-  if (!files.length) { alert('Attach at least one image before saving offline.'); return; }
-  const lat = document.getElementById('lat').value; if (!lat) { alert('Select a location first.'); return; }
+  if (!validateSubmission()) return;
+  const lat = document.getElementById('lat').value;
+  const lng = document.getElementById('lng').value;
   const token = localStorage.getItem('nirvaah_token');
   await (typeof globalThis !== 'undefined' ? globalThis : self).NirvaahDB.queueComplaint({ 
     title: document.getElementById('title').value, 
@@ -348,11 +392,44 @@ async function saveOffline() {
   setTimeout(() => location.href = '/my-complaints', 1500);
 }
 
+function validateSubmission() {
+  if (!files.length) {
+    goStep(1);
+    document.getElementById('imgErr').classList.remove('hidden');
+    return false;
+  }
+  if (!selCat) {
+    goStep(1);
+    document.getElementById('catErr').classList.remove('hidden');
+    return false;
+  }
+  const title = document.getElementById('title').value.trim();
+  const description = document.getElementById('description').value.trim();
+  if (!title) {
+    goStep(2);
+    document.getElementById('titleErr').classList.remove('hidden');
+    document.getElementById('title').focus();
+    return false;
+  }
+  if (!description) {
+    goStep(2);
+    document.getElementById('descErr').classList.remove('hidden');
+    document.getElementById('description').focus();
+    return false;
+  }
+  const lat = document.getElementById('lat').value;
+  const lng = document.getElementById('lng').value;
+  if (!lat || !lng) {
+    goStep(3);
+    document.getElementById('locErr').classList.remove('hidden');
+    return false;
+  }
+  return true;
+}
+
 document.getElementById('reportForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const lat = document.getElementById('lat').value;
-  if (!files.length) { goStep(1); document.getElementById('imgErr').classList.remove('hidden'); return; }
-  if (!lat) { document.getElementById('locErr').classList.remove('hidden'); return; }
+  if (!validateSubmission()) return;
   const btn = document.getElementById('submitBtn'); 
   const originalBtnHtml = btn.innerHTML;
   btn.disabled=true; btn.innerHTML='Submitting...';

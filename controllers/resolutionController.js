@@ -24,7 +24,7 @@ const { createNotification } = require("./notificationController");
 
 // ─── Thresholds (tunable via env) ───────────────────────────────────────────
 const SUSPICIOUS_DISTANCE_M = parseInt(process.env.TRS_DISTANCE_THRESHOLD_M) || 100;
-const MAX_GPS_ACCURACY_M = parseInt(process.env.TRS_GPS_ACCURACY_MAX_M) || 150;
+const MAX_GPS_ACCURACY_M = parseInt(process.env.TRS_GPS_ACCURACY_MAX_M, 10) || 250;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function sha256(buffer) {
@@ -84,7 +84,7 @@ exports.submitResolution = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         error: "LOW_GPS_ACCURACY",
-        message: `GPS accuracy ${accuracyM}m exceeds the maximum allowed ${MAX_GPS_ACCURACY_M}m. Move closer to the site.`,
+        message: `GPS accuracy ${accuracyM}m exceeds the maximum allowed ${MAX_GPS_ACCURACY_M}m. Wait for a stronger GPS signal, preferably outdoors.`,
       });
     }
 

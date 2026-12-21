@@ -2,7 +2,6 @@ const Complaint = require("../models/Complaint");
 const PriorityWorkflow = require("../models/PriorityWorkflow");
 const User = require("../models/User");
 const { createNotification } = require("../controllers/notificationController");
-
 const STATUS_TRANSITIONS = {
   pending: ["approved"],
   approved: ["in_progress"],
@@ -22,6 +21,7 @@ function deriveDeadline(createdAt, priority) {
   const days = priority === "high" ? 2 : priority === "medium" ? 5 : 7;
   return new Date(new Date(createdAt).getTime() + days * DAY_MS);
 }
+
 
 function deriveCountdownMeta(deadline) {
   const now = Date.now();

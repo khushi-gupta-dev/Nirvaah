@@ -9,6 +9,20 @@ const errorHandler = (err, req, res, next) => {
   let statusCode = err.statusCode || 500;
   let message = err.message || 'Internal Server Error';
 
+  if (err.name === 'MulterError') {
+    statusCode = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+    message = err.code === 'LIMIT_FILE_SIZE'
+      ? 'An uploaded image exceeds the 5 MB size limit.'
+      : err.code === 'LIMIT_FILE_COUNT'
+        ? 'A maximum of five images is allowed.'
+        : 'The uploaded files are invalid.';
+  }
+
+  if (err.message && /Only (image|JPEG|PNG|WebP)/i.test(err.message)) {
+    statusCode = 400;
+    message = err.message;
+  }
+
   // Mongoose bad ObjectId
   if (err.name === 'CastError') {
     message = 'Resource not found';

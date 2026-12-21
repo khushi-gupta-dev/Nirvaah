@@ -1,0 +1,320 @@
+/* Shared responsive fixes. Loaded after both legacy theme stylesheets so
+   navigation and layout breakpoints resolve the same way on every page. */
+html,
+body {
+  max-width: 100%;
+}
+
+body {
+  overflow-x: clip;
+}
+
+.nav-toggle {
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-links {
+  overflow-wrap: anywhere;
+}
+
+img,
+video,
+canvas,
+iframe {
+  max-width: 100%;
+}
+
+.container,
+.admin-main,
+.admin-content,
+.page-wrapper,
+.glass-card,
+.dashboard-card {
+  min-width: 0;
+}
+
+table {
+  max-width: 100%;
+}
+
+@media (max-width: 992px) {
+  .top-strip {
+    height: 38px;
+    padding-inline: 0.75rem;
+  }
+
+  .main-header {
+    top: 38px;
+    height: 60px;
+    padding-inline: 0.75rem;
+  }
+
+  .header-logo-wrap {
+    width: 42px;
+    height: 42px;
+  }
+
+  .header-title {
+    font-size: 1.2rem;
+  }
+
+  .header-subtitle,
+  .top-strip-left .strip-text,
+  .top-strip-right .skip-link,
+  .top-strip-right .lang-divider:first-of-type {
+    display: none;
+  }
+
+  .navbar {
+    top: 98px;
+    height: 52px;
+    padding-inline: 0.75rem;
+  }
+
+  .page-wrapper {
+    padding-top: 150px;
+  }
+
+  .offline-banner {
+    top: 150px;
+  }
+
+  .nav-toggle {
+    display: block !important;
+  }
+
+  .nav-links {
+    display: none;
+    position: fixed;
+    top: 150px;
+    left: 0;
+    right: 0;
+    bottom: auto;
+    width: 100%;
+    max-height: calc(100dvh - 150px);
+    overflow-y: auto;
+    padding: 0.65rem 1rem 1rem;
+    background: #fffdf8;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow-card);
+    transform: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.2rem;
+    z-index: 1301;
+  }
+
+  .nav-links.open {
+    display: flex;
+  }
+
+  .nav-links li,
+  .nav-links a {
+    width: 100%;
+  }
+
+  .nav-links li.mobile-only-close {
+    display: block !important;
+  }
+
+  .nav-links a {
+    color: var(--text) !important;
+    padding: 0.75rem 0.9rem;
+    white-space: normal;
+  }
+
+  .admin-main {
+    margin-left: 0 !important;
+    width: 100%;
+    max-width: 100%;
+    padding: 1.25rem;
+  }
+
+  .admin-sidebar {
+    max-width: min(280px, 86vw);
+  }
+
+  .dashboard-page .dashboard-grid,
+  .dashboard-page .dashboard-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-page .dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .section {
+    padding-block: 3rem;
+  }
+
+  .hero-section {
+    padding-top: 12rem;
+  }
+
+  .stats-grid,
+  .features-grid,
+  .complaints-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-page .dashboard-grid,
+  .dashboard-page .dashboard-hero,
+  .dashboard-page .dashboard-hero-widgets {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-page .dashboard-card {
+    padding: 1.15rem;
+  }
+
+  .admin-sidebar {
+    top: 0;
+    margin-top: 0;
+    height: 100dvh;
+    overflow-y: auto;
+  }
+
+  .admin-close-toggle {
+    display: block !important;
+  }
+
+  .report-page .container.report-container {
+    padding: 1.25rem 1rem;
+  }
+
+  .report-page .report-footer {
+    flex-direction: column-reverse;
+  }
+
+  .report-page .report-footer .btn,
+  .report-page .report-footer .btn-outline,
+  .report-page .report-footer .btn-primary {
+    width: 100%;
+  }
+
+  .detail-page .detail-container {
+    padding-inline: 1rem;
+  }
+
+  .toast-container {
+    left: 1rem;
+    right: 1rem;
+    width: auto;
+  }
+
+  .toast {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .chatbot-window {
+    width: min(340px, calc(100vw - 2rem));
+    right: 1rem;
+  }
+
+  .table-responsive,
+  .admin-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 540px) {
+  .top-strip {
+    padding-inline: 0.5rem;
+  }
+
+  .top-strip-right {
+    gap: 0.45rem;
+  }
+
+  .main-header-inner {
+    gap: 0.5rem;
+  }
+
+  .header-brand {
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .header-logo-wrap {
+    width: 36px;
+    height: 36px;
+  }
+
+  .header-title {
+    font-size: 1rem;
+    letter-spacing: 0.04em;
+  }
+
+  .header-actions {
+    gap: 0.35rem;
+  }
+
+  .header-actions .btn {
+    padding: 0.45rem 0.6rem;
+    font-size: 0.75rem;
+  }
+
+  .stats-grid,
+  .features-grid,
+  .complaints-grid,
+  .dashboard-page .dashboard-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .auth-card {
+    width: calc(100% - 2rem);
+    padding: 1.4rem 1.1rem;
+  }
+
+  .report-page .stepper {
+    gap: 0.5rem;
+  }
+
+  .report-page .stepper-step {
+    min-width: 0;
+  }
+
+  .admin-main {
+    padding: 1rem;
+    margin-top: 0;
+  }
+
+  .page-header h1,
+  h1 {
+    overflow-wrap: anywhere;
+  }
+
+  .btn,
+  .btn-lg,
+  .btn-xl {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .header-logo-wrap {
+    display: none;
+  }
+
+  .header-actions .btn {
+    padding-inline: 0.45rem;
+  }
+
+  .admin-main {
+    padding: 0.75rem;
+  }
+}

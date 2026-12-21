@@ -6,6 +6,7 @@ const Complaint = require("../models/Complaint");
 const User = require("../models/User");
 const cloudinary = require("../config/cloudinary");
 const { createNotification } = require("./notificationController");
+const { validateComplaintInput } = require("../utils/complaintValidation");
 
 // =============================================
 // AI Category Suggestion (Mock Implementation)
@@ -69,16 +70,24 @@ const detectDuplicate = async (coordinates, category, excludeId = null) => {
 // @access  Protected
 exports.createComplaint = async (req, res, next) => {
   try {
-    const { title, description, category, lat, lng, address, landmark } =
-      req.body;
+    const { title, description, category, lat, lng, address, landmark } = req.body;
+    const validation = validateComplaintInput(
+      { title, description, category, lat, lng },
+      req.files,
+    );
 
-    if (!lat || !lng) {
+    if (!validation.valid) {
       return res
         .status(400)
-        .json({ success: false, message: "Location coordinates are required" });
+        .json({
+          success: false,
+          message: "Please correct the highlighted fields.",
+          errors: validation.errors,
+        });
     }
 
-    const coordinates = [parseFloat(lng), parseFloat(lat)]; // GeoJSON: [lng, lat]
+    const coordinates = [validation.value.lng, validation.value.lat]; // GeoJSON: [lng, lat]
+
 
     // Require at least one image attachment
     if (!req.files || req.files.length === 0) {
@@ -88,7 +97,7 @@ exports.createComplaint = async (req, res, next) => {
     }
 
     // Process uploaded images
-    const images = req.files.map((f) => ({
+    const images = req.files .map((f) => ({
       url: f.path,
       publicId: f.filename,
     }));
@@ -106,9 +115,9 @@ exports.createComplaint = async (req, res, next) => {
     );
 
     const complaint = await Complaint.create({
-      title,
-      description,
-      category: category || aiSuggested,
+      title: validation.value.title,
+      description: validation.value.description,
+      category: validation.value.category,
       aiSuggestedCategory: aiSuggested,
       images,
       location: {

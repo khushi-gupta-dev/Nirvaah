@@ -585,7 +585,7 @@
         <div class="form-group mb-3">
           <label class="form-label" style="display:flex;justify-content:space-between;align-items:center">
             Pin Location
-            <button type="button" class="btn btn-sm govt-btn-outline" onclick="autoLocation()">Use GPS</button>
+            <button type="button" class="btn btn-sm govt-btn-outline" id="gpsButton" onclick="autoLocation()">Use GPS</button>
           </label>
           <div class="map-wrapper">
             <div id="map" style="height:250px; z-index:1;"></div>
@@ -662,8 +662,16 @@ async function initializeMap() {
   }
 }
 
-window.addEventListener('online', () => {
+window.addEventListener('online', async () => {
   if (step === 3 && !map) mapInitPromise = initializeMap();
+  try {
+    const token = localStorage.getItem('nirvaah_token');
+    const result = await (typeof globalThis !== 'undefined' ? globalThis : self).NirvaahDB.syncPendingComplaints(token);
+    if (result.synced) showToast('Reports uploaded', `${result.synced} offline report(s) uploaded successfully.`, 'success');
+    if (result.failed) showToast('Reports still queued', result.errors?.[0]?.message || `${result.failed} report(s) could not be uploaded. Sign in and retry.`, 'error');
+  } catch (error) {
+    showToast('Sync failed', error.message || 'Your reports remain saved on this device.', 'error');
+  }
 });
 
 function selectCat(cat) {
@@ -708,16 +716,54 @@ function setLocation(lat, lng) {
 }
 
 function autoLocation() {
-  navigator.geolocation.getCurrentPosition(
-    p => setLocation(p.coords.latitude, p.coords.longitude),
-    () => { document.getElementById('mapStatus').textContent = 'Could not get GPS location. Allow location access or try again.'; }
-  );
+  const status = document.getElementById('mapStatus');
+  const button = document.getElementById('gpsButton');
+  if (!window.isSecureContext) {
+    status.textContent = 'Location requires a secure HTTPS connection. Open this site over HTTPS and try again.';
+    return;
+  }
+  if (!navigator.geolocation) {
+    status.textContent = 'This browser does not provide location services. Enter the address and try again online.';
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = 'Requesting device location. Allow location access if prompted; this can take up to 20 seconds.';
+
+  const finish = () => { button.disabled = false; };
+  const onSuccess = position => {
+    finish();
+    setLocation(position.coords.latitude, position.coords.longitude);
+    const accuracy = Math.round(position.coords.accuracy);
+    status.textContent = `Location selected (about ${accuracy}m accuracy): ${position.coords.latitude.toFixed(5)}, ${position.coords.longitude.toFixed(5)}.`;
+  };
+  const onError = error => {
+    finish();
+    const messages = {
+      1: 'Location permission was denied. Allow location access for this site in your browser settings, then try again.',
+      2: 'Your device could not determine a location. Enable Location on the device; try outdoors or reconnect briefly for an assisted fix.',
+      3: 'Location request timed out. Keep the page open, try outdoors, and press Use GPS again.'
+    };
+    status.textContent = messages[error.code] || `Could not get location: ${error.message || 'unknown browser error'}.`;
+  };
+
+  navigator.geolocation.getCurrentPosition(onSuccess, onError, {
+    enableHighAccuracy: true,
+    timeout: 20000,
+    maximumAge: 0
+  });
 }
 
 // Core Offline Save Hook Triggered!
 async function saveOffline() {
   const lat = document.getElementById('lat').value; 
   if (!lat) { document.getElementById('locErr').classList.remove('hidden'); return; }
+  if (!selCat) { document.getElementById('catErr').classList.remove('hidden'); goStep(1); return; }
+  if (!document.getElementById('title').value.trim() || !document.getElementById('description').value.trim()) {
+    showToast('Report details required', 'Enter a title and description before saving the report.', 'error');
+    goStep(2);
+    return;
+  }
   
   try {
       if(!window.NirvaahDB) throw new Error("IndexedDB core script failed to load offline.");

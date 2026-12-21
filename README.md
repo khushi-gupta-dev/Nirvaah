@@ -1,288 +1,173 @@
 # NIRVAAH — Civic Issue Reporting System
 
-NIRVAAH is a Node.js/Express civic reporting application for citizens and municipal administrators. Citizens can report local issues with photos and GPS coordinates, browse complaints on maps, vote on issues, track their own reports, submit feedback after resolution, receive notifications, and use a simple rule-based chatbot. Administrators can manage complaint status, view analytics, operate a priority workflow, and publish transparent resolution evidence.
+Report local civic problems, follow their progress, and let municipal administrators publish resolution evidence.
 
-## What is in this codebase
+## Badges
 
-- **Express API and EJS web app** served from a single Node.js process.
-- **MongoDB persistence** through Mongoose models for citizens, admins, complaints, notifications, and priority workflows.
-- **JWT authentication** with Passport JWT guards for protected API routes.
-- **Cloudinary image uploads** for complaint photos and resolution evidence.
-- **Socket.IO notifications** emitted to user-specific rooms when notifications are created.
-- **Internationalization** for English and Hindi through `i18n`, locale JSON files, and language routes.
-- **PWA assets** including a manifest, install prompt helpers, offline page, and service workers.
+**Stack:** Node.js · Express · EJS · MongoDB · Socket.IO
+**Live demo:** https://nirvaah.onrender.com/
 
-## Core Features
 
-### Citizen functionality
+## Live Demo 
 
-- Register and log in as a citizen.
-- Log in with email and password.
-- Create complaints with title, description, category, location, address/landmark, and up to five images.
-- Receive a rule-based category suggestion from complaint text and uploaded image filename.
-- Automatic duplicate detection for active complaints in the same category within 100 meters.
-- Browse public complaints, map markers, issue detail pages, and nearby issues.
-- Track personal complaints and status history.
-- Upvote or remove an upvote from complaints.
-- Submit feedback for resolved complaints.
-- View notifications, leaderboard, and profile pages.
-- Use the rule-based chatbot powered by `chatbotData.json`.
+- Live demo: https://nirvaah.onrender.com/
+- Screenshots: TODO — add application screenshots.
 
-### Admin functionality
+## The Problem
 
-- Register an admin account when the correct `ADMIN_SECRET` is supplied.
-- Log in through the same auth API as citizens; admin accounts are checked before citizen accounts.
-- List and filter complaints, update complaint status, and add admin notes.
-- View analytics for statuses, categories, trends, top users, upvotes, and resolution timing.
-- Use the priority dashboard to track derived priority, deadlines, overdue status, and workflow state.
-- Trigger priority escalation and deadline-alert jobs manually through admin APIs.
-- Submit Transparent Resolution System evidence from a mobile user agent with GPS and a photo.
-- Review suspicious resolution submissions and either approve them or reopen the complaint.
+Residents need a clear way to report local infrastructure and sanitation issues with location evidence. Without shared status tracking, residents may not know whether an issue was received or resolved, while administrators lack one place to triage incoming reports.
 
-### Transparent Resolution System (TRS)
+## The Solution
 
-TRS is implemented on complaint resolution routes. Resolution evidence is admin-only, mobile-only, and stored separately in Cloudinary. The server records its own timestamp, validates capture coordinates, checks distance from the original complaint with the Haversine formula, flags suspicious submissions, stores a deterministic evidence hash, and prevents evidence from being overwritten after first submission.
+NIRVAAH provides a web app where residents submit geolocated reports, browse nearby issues, and follow status updates. Its distinctive Transparent Resolution System (TRS) records mobile GPS and photo evidence for admin-submitted resolutions, flags suspicious distances, and publishes a privacy-conscious evidence summary.
+
+## Key Features
+
+**For residents**
+- Create geolocated issue reports with up to five photos, and queue reports locally while offline.
+- Browse and filter reports, view map markers, inspect nearby issues, and vote on reports.
+- Track report status, receive notifications, and submit feedback after a report is resolved.
+- View a points leaderboard, use the rule-based assistant, and switch between English and Hindi.
+
+**For administrators**
+- Review and filter reports, add notes, and move reports through allowed statuses.
+- Triage priority workflows with deadlines, escalation levels, and deadline alerts.
+- Submit mobile-only GPS/photo resolution evidence and review suspicious submissions.
+- Inspect report analytics and resident profiles.
 
 ## Tech Stack
 
-- **Runtime:** Node.js
-- **Server:** Express.js, HTTP server, Socket.IO
-- **Views:** EJS templates
-- **Database:** MongoDB with Mongoose
-- **Authentication:** JSON Web Tokens, Passport JWT, bcryptjs
-- **Uploads:** Multer, multer-storage-cloudinary, Cloudinary
-- **Validation and middleware:** express-validator, Helmet, CORS, compression, Morgan, cookie-parser
-- **i18n:** i18n with English and Hindi locale files
-- **PWA:** Web app manifest, service workers, offline fallback page, IndexedDB helper
+| Layer | Technology | Why chosen |
+| --- | --- | --- |
+| Runtime and web server | Node.js 22, Express | Runs the API and server-rendered app in one process. |
+| Views and client | EJS, browser JavaScript, CSS | Renders citizen and admin pages and calls the JSON API. |
+| Persistence | MongoDB, Mongoose | Stores accounts, complaints, notifications, and priority workflows; supports geospatial queries. |
+| Authentication | Passport JWT, JSON Web Token, bcryptjs | Protects API routes with bearer tokens and hashes passwords. |
+| Image storage | Multer, Cloudinary | Accepts report and resolution images and stores them remotely. |
+| Live updates | Socket.IO | Emits notifications to user-specific rooms. |
+| Quality and middleware | express-validator, Helmet, CORS, compression, Morgan | Validates selected inputs and provides HTTP security headers, origin controls, compression, and request logs. |
+| Localization and offline | i18n, IndexedDB, service workers | Supports English/Hindi UI and queues reports for later sync. |
+
+## Architecture
+
+The Express server hosts EJS pages, static/PWA assets, JSON API routes, and Socket.IO. Controllers use Mongoose models for MongoDB, Cloudinary for images, and services for priority deadlines and scheduled jobs. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for request flow, data relationships, and the diagram.
+
+## API Overview
+
+The app exposes **34 `/api` JSON endpoints**; language utilities are also available under `/lang`.
+
+| Method | Route | Auth | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/register`, `/api/auth/login` | Public | Register or sign in. |
+| `GET` | `/api/complaints`, `/api/complaints/map`, `/api/complaints/:id` | Public | Browse complaints and map data. |
+| `POST` | `/api/complaints` | JWT | Submit a report with title, description, category, GPS, and 1–5 image files. |
+| `POST` | `/api/complaints/:id/resolution` | Admin JWT | Submit TRS evidence from a mobile device. |
+| `GET` | `/api/admin/complaints`, `/api/admin/analytics` | Admin JWT | Manage reports and view analytics. |
+| `GET` | `/api/admin-priority/dashboard` | Admin JWT | Review priority workflow cards. |
+| `GET` | `/api/notifications` | JWT | Read current-user notifications. |
+| `GET` | `/api/health` | Public | Check API and database readiness. |
+
+For all endpoints, request fields, response shapes, and error statuses, see [docs/API.md](docs/API.md).
+
+## Database Design
+
+MongoDB contains five Mongoose models:
+
+| Model | Key fields and relationships |
+| --- | --- |
+| `User` | Name, unique email, hashed password, points, and complaint counters. |
+| `Admin` | Separate admin account collection with unique email, hashed password, ward, and active state. |
+| `Complaint` | Title, description, category, status, GeoJSON location, photos, reporter, votes, status history, feedback, and TRS evidence. |
+| `Notification` | User, title, message, read state, and optional complaint reference. |
+| `PriorityWorkflow` | Unique complaint reference, workflow status/level, and transition timestamps. |
+
+Complaint history uses references to users or admins; votes and reporters reference `User`. Notifications reference `User` and optionally `Complaint`; each priority workflow refers to one complaint. Declared indexes include complaint location (`2dsphere`), status/category, user, creation date, notification user/read state, and priority workflow complaint/status. Email fields are declared unique.
 
 ## Project Structure
 
 ```text
 .
-├── config/                 # Database, Passport, Cloudinary, mailer, and seed setup
-├── controllers/            # Request handlers for auth, complaints, admin, TRS, notifications, users, chatbot
-├── middleware/             # JWT protection, admin guards, upload handlers, error handling
-├── models/                 # Mongoose schemas
-├── routes/                 # API routes and EJS page routes
-├── services/               # Priority workflow, deadline, and escalation services
-├── utils/                  # Shared utilities such as Haversine distance helpers
-├── views/                  # EJS pages and partials for citizen/admin UI
-├── public/                 # CSS, browser JS, service workers, PWA manifest, offline page
-├── locales/                # Translation files: en.json and hi.json
-├── chatbotData.json        # Rule-based chatbot content
-├── add_translations.js     # Translation helper script
-├── server.js               # Application entry point
-├── package.json            # Scripts and dependencies
-└── package-lock.json
+├── config/          # MongoDB, Passport JWT, Cloudinary, and demo seed
+├── controllers/     # Auth, complaints, admin, TRS, feedback, notifications, users, chatbot
+├── docs/            # Architecture, API, and project facts
+├── locales/         # English and Hindi translation dictionaries
+├── middleware/      # Authentication, admin authorization, uploads, error handler
+├── models/          # Five Mongoose models
+├── public/          # Browser code, styles, icons, PWA and offline assets
+├── routes/          # API, language, and EJS page route declarations
+├── services/        # Priority policies, workflows, and scheduler
+├── test/            # Node.js test runner tests
+├── utils/           # Geospatial helpers
+├── views/           # EJS pages and shared partials
+├── chatbotData.json # Rule-based assistant content
+├── server.js        # Express, Socket.IO, middleware, and startup
+└── package.json     # Scripts and dependencies
 ```
 
-## Prerequisites
+## Getting Started
 
-- Node.js 18 or newer
-- npm
-- MongoDB database
-- Cloudinary account and API credentials
+### Prerequisites
 
-## Environment Variables
+- Node.js 22.x and npm
+- MongoDB connection string
+- Cloudinary account for image upload features
 
-Create a `.env` file in the repository root.
-
-```env
-# Application
-NODE_ENV=development
-PORT=5000
-CLIENT_URL=http://localhost:3000
-
-# Database
-MONGO_URI=mongodb://127.0.0.1:27017/nirvaah
-
-# Authentication
-JWT_SECRET=replace_with_a_32_character_or_longer_random_secret
-JWT_EXPIRE=7d
-ADMIN_SECRET=replace_with_admin_registration_secret
-
-# Cloudinary uploads
-CLOUDINARY_CLOUD_NAME=your_cloud_name
-CLOUDINARY_API_KEY=your_api_key
-CLOUDINARY_API_SECRET=your_api_secret
-
-# Transparent Resolution System tuning
-TRS_DISTANCE_THRESHOLD_M=100
-TRS_GPS_ACCURACY_MAX_M=150
-```
-
-Set `CLIENT_URL` to the deployed website's origin for production CORS. Multiple origins can be comma-separated. The server-rendered site itself is same-origin and does not require CORS.
-
-At startup, production requires `MONGO_URI`, a `JWT_SECRET` with at least 32 characters, `ADMIN_SECRET`, and all three Cloudinary credentials. The server exits with the missing setting names before listening; configure them in the deployment provider's environment settings.
-
-## Installation
+### Install and configure
 
 ```bash
-git clone <repository-url>
-cd NIRVAAH-Civic-issue-reporting-system
 npm install
 ```
 
-## Running the Application
+Copy `.env.example` to `.env` and set values for your environment. Do not commit `.env` or put real credentials in the example file.
+
+### Run
 
 ```bash
-# Development with nodemon
 npm run dev
-
-# Production-style start
-npm start
 ```
 
-By default, the app runs at:
+The app listens on `http://localhost:5000` by default. `npm start` starts the server without nodemon. MongoDB must connect before the HTTP server begins listening.
 
-- Web app: `http://localhost:5000`
-- Health check: `GET http://localhost:5000/api/health`
-
-## Optional Database Seed
+### Seed demo records (optional)
 
 ```bash
 npm run seed
 ```
 
-The seed script connects to MongoDB, clears existing users/admins/complaints, creates sample citizens and admins, and inserts sample complaints.
+The seed script deletes existing admin, user, and complaint records before creating demo data. Run it only against a disposable database.
 
-## API Overview
-
-### Authentication: `/api/auth`
-
-| Method | Path | Auth | Purpose |
-| --- | --- | --- | --- |
-| `POST` | `/register` | Public | Create citizen account, or admin account with `ADMIN_SECRET` |
-| `POST` | `/login` | Public | Password login for admin or citizen |
-| `GET` | `/me` | JWT | Return current user/admin profile |
-| `POST` | `/logout` | JWT | Client-side logout confirmation endpoint |
-| `PUT` | `/profile` | JWT | Update profile fields |
-
-### Complaints: `/api/complaints`
-
-| Method | Path | Auth | Purpose |
-| --- | --- | --- | --- |
-| `GET` | `/` | Public | List complaints with filters and pagination |
-| `POST` | `/` | JWT | Create complaint with up to five `images` files |
-| `GET` | `/map` | Public | Return lightweight complaint markers |
-| `GET` | `/my` | JWT | List current user's complaints |
-| `GET` | `/:id` | Public | Fetch one complaint |
-| `POST` | `/:id/vote` | JWT | Toggle current user's vote |
-| `DELETE` | `/:id` | JWT | Delete complaint as owner or admin |
-| `GET` | `/:id/feedback` | JWT | Read current user's feedback for complaint |
-| `POST` | `/:id/feedback` | JWT | Submit/update feedback for a resolved complaint |
-| `GET` | `/:id/resolution/public` | Public | Read public resolution evidence summary |
-| `POST` | `/:id/resolution` | Admin JWT | Submit mobile GPS/photo resolution evidence |
-| `PATCH` | `/:id/resolution/review` | Admin JWT | Review suspicious resolution evidence |
-
-### Admin: `/api/admin`
-
-| Method | Path | Auth | Purpose |
-| --- | --- | --- | --- |
-| `GET` | `/complaints` | Admin JWT | List complaints for admin management |
-| `PATCH` | `/complaints/:id/status` | Admin JWT | Update status/admin note |
-| `GET` | `/analytics` | Admin JWT | Return dashboard analytics |
-| `GET` | `/users` | Admin JWT | List citizens |
-
-### Priority module: `/api/admin-priority`
-
-| Method | Path | Auth | Purpose |
-| --- | --- | --- | --- |
-| `GET` | `/dashboard` | Admin JWT | List workflow cards with priority and countdown metadata |
-| `PATCH` | `/:complaintId/status` | Admin JWT | Transition priority workflow status |
-| `POST` | `/jobs/escalation` | Admin JWT | Run escalation job immediately |
-| `POST` | `/jobs/deadline-alerts` | Admin JWT | Run deadline alert job immediately |
-
-### Other APIs
-
-| Base path | Routes |
-| --- | --- |
-| `/api/notifications` | `GET /`, `PATCH /read-all`, `PATCH /:id/read` |
-| `/api/users` | `GET /leaderboard`, `GET /profile/:id` |
-| `/api/chatbot` | `GET /data`, `POST /message` |
-| `/lang` | `GET /dict/:locale`, `POST /set`, `GET /:locale` |
-| `/api/health` | `GET` |
-
-## Web Pages
-
-### Public pages
-
-- `/`
-- `/login`
-- `/register`
-- `/map`
-- `/leaderboard`
-- `/terms`
-
-### Citizen pages
-
-- `/dashboard`
-- `/report`
-- `/my-complaints`
-- `/complaint`
-- `/notifications`
-- `/profile`
-- `/nearby`
-- `/issue`
-
-### Admin pages
-
-- `/admin` redirects to `/admin/login`
-- `/admin/login`
-- `/admin/register`
-- `/admin/dashboard`
-- `/admin/complaints`
-- `/admin/complaint`
-- `/admin/analytics`
-- `/admin/priority-dashboard`
-- `/admin/map`
-- `/admin/leaderboard`
-
-## Important Workflows and Rules
-
-### Complaint creation
-
-1. A JWT-authenticated citizen submits complaint metadata, coordinates, and one to five images.
-2. The server requires coordinates and at least one uploaded image.
-3. Images are uploaded to Cloudinary under `nirvaah/complaints`.
-4. A rule-based category suggestion is stored as `aiSuggestedCategory`.
-5. Active same-category complaints within 100 meters are treated as potential duplicates.
-6. The reporter receives points, and priority/deadline information is updated.
-
-### Status and resolution
-
-- New complaints start as `pending`.
-- Admins can update status to `pending`, `in_progress`, or `resolved` through admin APIs.
-- TRS resolution submission also sets the complaint to `resolved`, stores evidence, records a status history entry, awards resolution points, and notifies the complaint owner.
-- Suspicious TRS evidence can be approved or rejected by an admin; rejected evidence reopens the complaint as `in_progress`.
-
-### Priority workflow
-
-- Priority is derived primarily from vote count.
-- Deadlines are derived from priority.
-- A background scheduler starts with the app and periodically runs escalation and deadline-alert checks.
-- Admins can also trigger these jobs manually through API routes.
-
-### Notifications
-
-Notifications are stored in MongoDB and emitted over Socket.IO when `global.io` is available. Clients join a room named after their user ID.
-
-## PWA and Offline Support
-
-The project includes PWA files under `public/pwa/`, a root service worker under `public/sw.js`, an offline fallback page, browser API helpers, IndexedDB support, and an install-prompt partial used by EJS pages.
-
-## Available npm Scripts
+### Test
 
 ```bash
-npm start      # Start server with node server.js
-npm run dev    # Start server with nodemon
-npm run seed   # Seed MongoDB with sample data
+npm test
 ```
 
-## Development Notes
+The repository uses the built-in Node.js test runner:
 
-- EJS page routes do not apply server-side page auth; templates and browser scripts are expected to enforce UI behavior while APIs enforce JWT/admin protection.
-- `helmet` is configured with Content Security Policy disabled to keep the existing EJS/static asset flow working.
-- CORS allows configured `CLIENT_URL` origins; set it to the production website origin.
-- Priority scheduler jobs use MongoDB leases to prevent concurrent execution across app instances; task failures are logged.
-- No license file is currently included.
+```bash
+npm test
+node --experimental-test-coverage --test
+```
+
+## Security and Quality
+
+- Protected API routes require a JWT bearer token; admin routes also check the admin account type.
+- Passwords are hashed with bcryptjs. JWT expiry defaults to seven days and can be configured.
+- Registration/login use express-validator; Mongoose schemas and route handlers perform additional checks.
+- Image uploads filter image MIME types and limit file sizes and counts.
+- Production startup checks required configuration. The error handler hides stack traces and internal 500 details in production.
+- The test suite checks production error responses, password-login route/UI behavior, and PWA icon caching.
+- EJS page routes render pages without server-side authentication; protected API data is guarded separately.
+
+## Challenges and Learnings
+
+- Coordinated scheduled priority jobs across instances with MongoDB lock leases and heartbeat renewal (commit `9073391`).
+- Validated production configuration before listening and waited for MongoDB startup (commits `d59ffaa`, `1137478`).
+- Restricted CORS to configured origins and hid internal production errors (commits `c1076d9`, `3eca6c2`).
+- Kept complaint resolution evidence auditable with server timestamps, GPS-distance checks, review states, and a write-once guard.
+
+## Impact and Metrics
+
+- The current code defines 34 `/api` JSON endpoints and five Mongoose models.
+- Two test files contain 13 test cases; the suite passed 13/13 on 2026-12-21.
+- Local 2026-12-21 benchmark: `/api/health` averaged 5.53 ms, `/api/complaints` averaged 11.12 ms, and health throughput was 1,756.28 requests/second at concurrency 10.
