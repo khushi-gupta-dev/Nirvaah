@@ -106,3 +106,13 @@ test("offline queue sync is wired to reconnect and service-worker events", () =>
   assert.match(indexeddb, /formData\.append\(["']landmark["']/);
   assert.match(report, /Add at least one image before saving the report/);
 });
+
+test("automatic sync shows feedback only for successful or failed queued items", () => {
+  const scripts = fs.readFileSync(projectPath("views/partials/scripts.ejs"), "utf8");
+  const pwa = fs.readFileSync(projectPath("views/partials/pwa-install.ejs"), "utf8");
+
+  assert.match(scripts, /if \(result\.synced > 0\)/);
+  assert.match(scripts, /if \(result\.failed > 0\)/);
+  assert.doesNotMatch(pwa, /btn\.style\.display\s*=\s*["']flex["']/);
+  assert.match(pwa, /display:\s*none\s*!important/);
+});

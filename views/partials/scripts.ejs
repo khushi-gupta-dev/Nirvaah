@@ -83,15 +83,19 @@
     updateOfflineBanner();
     if (window.NirvaahDB) {
       const result = await window.NirvaahDB.syncPendingComplaints(window.NIRVAAH?.getToken?.());
-      if (result.synced > 0)
+      if (result.synced > 0) {
         showToast(
           '<%= __("syncedTitle") %>',
           `${result.synced} <%= __("offlineReportsUploaded") %>`,
           "success",
         );
+      }
       if (result.failed > 0) {
-        const firstError = result.errors?.[0]?.message;
-        showToast("Some reports are still queued", firstError || `${result.failed} report(s) could not be uploaded. Sign in and retry when online.`, "error");
+        showToast(
+          "Some reports are still queued",
+          result.errors?.[0]?.message || `${result.failed} report(s) could not be uploaded.`,
+          "error",
+        );
       }
     }
   });
@@ -119,15 +123,19 @@
     updateOfflineBanner();
     if (navigator.onLine && window.NirvaahDB) {
       const result = await window.NirvaahDB.syncPendingComplaints(window.NIRVAAH?.getToken?.());
-      if (result && result.synced > 0) {
+      if (result.synced > 0) {
         showToast(
           '<%= __("syncedTitle") %>',
           `${result.synced} <%= __("offlineReportsUploaded") %>`,
-          "success"
+          "success",
         );
       }
-      if (result?.failed > 0) {
-        showToast("Some reports are still queued", result.errors?.[0]?.message || `${result.failed} report(s) could not be uploaded.`, "error");
+      if (result.failed > 0) {
+        showToast(
+          "Some reports are still queued",
+          result.errors?.[0]?.message || `${result.failed} report(s) could not be uploaded.`,
+          "error",
+        );
       }
     }
   });
