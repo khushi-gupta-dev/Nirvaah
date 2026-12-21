@@ -92,3 +92,17 @@ test("PWA manifest icons exist and can be cached by the root worker", () => {
     assert.ok(worker.includes(icon.src), `${icon.src} should be precached`);
   }
 });
+
+test("offline queue sync is wired to reconnect and service-worker events", () => {
+  const scripts = fs.readFileSync(projectPath("views/partials/scripts.ejs"), "utf8");
+  const worker = fs.readFileSync(projectPath("public/sw.js"), "utf8");
+  const indexeddb = fs.readFileSync(projectPath("public/js/indexeddb.js"), "utf8");
+  const report = fs.readFileSync(projectPath("public/offline-report.html"), "utf8");
+
+  assert.match(scripts, /window\.addEventListener\(["']online["']/);
+  assert.match(scripts, /syncPendingComplaints\(window\.NIRVAAH\?\./);
+  assert.match(worker, /event\.tag === ["']sync-pending-complaints["']/);
+  assert.match(worker, /syncPendingComplaints\(\)/);
+  assert.match(indexeddb, /formData\.append\(["']landmark["']/);
+  assert.match(report, /Add at least one image before saving the report/);
+});

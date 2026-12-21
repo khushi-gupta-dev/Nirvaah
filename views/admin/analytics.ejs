@@ -42,19 +42,12 @@
     </div>
 
     <!-- Charts Row 2 -->
-    <div style="display:grid;grid-template-columns:2fr 1fr;gap:1.5rem;margin-bottom:2rem">
+    <div style="display:grid;grid-template-columns:1fr;gap:1.5rem;margin-bottom:2rem">
       <div class="glass-card" style="padding:1.5rem; display:flex; flex-direction:column;">
         <h3 style="margin-bottom:1rem;font-size:1.1rem;font-weight:600" data-i18n="dailyTrendTitle"><%= __('dailyTrendTitle') %></h3>
         <p class="text-muted mb-3 text-sm" data-i18n="dailyTrendDesc"><%= __('dailyTrendDesc') %></p>
         <div style="position:relative; flex-grow:1; min-height:250px;">
           <canvas id="trendChart"></canvas>
-        </div>
-      </div>
-      <div class="glass-card" style="padding:1.5rem; display:flex; flex-direction:column;">
-        <h3 style="margin-bottom:1rem;font-size:1.1rem;font-weight:600" data-i18n="priorityBreakdown"><%= __('priorityBreakdown') %></h3>
-        <p class="text-muted mb-3 text-sm" data-i18n="priorityBreakdownDesc"><%= __('priorityBreakdownDesc') %></p>
-        <div style="position:relative; flex-grow:1; min-height:250px; display:flex;justify-content:center;align-items:center;">
-          <canvas id="priorityChart"></canvas>
         </div>
       </div>
     </div>
@@ -194,20 +187,6 @@ function renderCharts(a) {
     } 
   });
 
-  // Priority Chart (Pie)
-  // Extract priority data (mock if API doesn't return it yet, but API should have it eventually)
-  // As a fallback, distributing randomly to show the chart
-  const tot = a.overview.total || 1;
-  const high = Math.floor(tot * 0.15);
-  const med = Math.floor(tot * 0.5);
-  const low = tot - high - med;
-
-  new Chart(document.getElementById('priorityChart'), { 
-    type: 'pie', 
-    data: {
-      labels: ['<%= __("priHigh") %>', '<%= __("priMedium") %>', '<%= __("priLow") %>'],
-      datasets: [{
-        data: [high, med, low],
         backgroundColor: ['#ef4444', '#3b82f6', '#10b981'],
         borderWidth: 0
       }]

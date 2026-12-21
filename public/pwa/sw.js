@@ -164,7 +164,7 @@ function handleFiles(f){
 function go(n){
   if(n>step){
     if(step===1&&!cat){document.getElementById('cerr').classList.remove('hidden');return;}
-    if(step===2&&!document.getElementById('title').value.trim()){alert('Please enter a title.');return;}
+    if(step===2&&!document.getElementById('title').value.trim()){document.getElementById('cerr').textContent='Please enter a title.';document.getElementById('cerr').classList.remove('hidden');return;}
   }
   document.getElementById('s'+step).classList.add('hidden');
   document.getElementById('s'+n).classList.remove('hidden');
@@ -194,7 +194,7 @@ async function place(lat,lng){
 function gps(){
   navigator.geolocation.getCurrentPosition(
     p=>place(p.coords.latitude,p.coords.longitude),
-    ()=>alert('Could not get GPS. Tap the map instead.')
+    ()=>{const lerr=document.getElementById('lerr');lerr.textContent='Could not get GPS. Tap the map instead.';lerr.classList.remove('hidden');}
   );
 }
 

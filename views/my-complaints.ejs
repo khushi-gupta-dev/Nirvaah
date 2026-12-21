@@ -157,9 +157,15 @@
 
         async function manualSync() {
           if (!navigator.onLine) { showToast(`<%= __('offline') %>`, `<%= __('stillNoConnection') %>`, 'warning'); return; }
-          const r = await window.NirvaahDB.syncPendingComplaints();
-          showToast(`<%= __('synced') %>`, `${r.synced} <%= __('uploaded') %>`, 'success');
-          document.getElementById('offlineBanner2').classList.add('hidden');
+          const r = await window.NirvaahDB.syncPendingComplaints(window.NIRVAAH?.getToken?.());
+          if (r.synced > 0) {
+            showToast(`<%= __('synced') %>`, `${r.synced} <%= __('uploaded') %>`, 'success');
+            document.getElementById('offlineBanner2').classList.add('hidden');
+          } else if (r.failed > 0) {
+            showToast('Error', r.errors?.[0]?.message || 'Queued reports could not be uploaded.', 'error');
+          } else {
+            showToast('Nothing queued', 'No offline reports need syncing.', 'info');
+          }
           load();
         }
 

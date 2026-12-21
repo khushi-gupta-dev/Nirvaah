@@ -99,7 +99,7 @@ async function loadComplaints() {
   if (overdue) filters.overdue = true;
 
   try {
-    const response = await window.NIRVAAH.Admin.getPriorityDashboard(filters);
+    const response = await window.NIRVAAH.AdminPriority.getDashboard(filters);
     renderComplaints(response.complaints);
   } catch (error) {
     console.error('Error loading complaints:', error);
@@ -162,7 +162,7 @@ document.getElementById('statusForm').addEventListener('submit', async (e) => {
   const note = document.getElementById('statusNote').value;
 
   try {
-    await window.NIRVAAH.Admin.updateStatus(currentComplaintId, status, note);
+    await window.NIRVAAH.AdminPriority.updateStatus(currentComplaintId, status, note);
     closeModal();
     loadComplaints();
     showToast('Status updated successfully');

@@ -158,7 +158,7 @@ const runPendingSync = async (tokenOverride = null) => {
       formData.append('lat', item.lat);
       formData.append('lng', item.lng);
       formData.append('address', item.address || '');
-      formData.append('priority', item.priority || 'medium');
+      formData.append('landmark', item.landmark || '');
 
       if (item.images && item.images.length > 0) {
         item.images.forEach(file => formData.append('images', file));

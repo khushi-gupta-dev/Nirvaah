@@ -6,26 +6,11 @@
   <div class="profile-container">
     <h1 class="profile-title stagger-1" data-i18n="myProfileTitle"><%= __('myProfileTitle') %></h1>
 
-    <!-- Progress Component -->
-    <div class="profile-progress-container stagger-1">
-      <div class="profile-progress-header">
-        <span data-i18n="profCompletion"><%= __('profCompletion') %></span>
-        <span id="profProgressText">80%</span>
-      </div>
-      <div class="profile-progress-track">
-        <div class="profile-progress-fill" style="width: 80%" id="profProgressBar"></div>
-      </div>
-    </div>
-
     <!-- Profile Header Card -->
     <div class="profile-card profile-header-card stagger-2">
       <div class="profile-header-strip"></div>
       <div class="profile-avatar-wrapper">
         <div class="profile-avatar" id="avatarBig">?</div>
-        <!-- UI only edit trigger -->
-        <div class="profile-avatar-edit" title="Change Avatar">
-          <svg style="width:20px;height:20px" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
-        </div>
       </div>
       
       <div class="profile-badges">
@@ -70,15 +55,6 @@
             <label class="profile-form-label" data-i18n="profEmailAddr"><%= __('profEmailAddr') %></label>
             <input type="text" class="profile-input" id="formEmail" value="user@example.com" readonly>
           </div>
-          
-          <div class="profile-form-group">
-            <label class="profile-form-label"><span data-i18n="profPhoneNum"><%= __('profPhoneNum') %></span> <span style="font-size:0.8em;color:var(--profile-muted);font-weight:400" data-i18n="profPhoneOptional"><%= __('profPhoneOptional') %></span></label>
-            <input type="text" class="profile-input" data-i18n-placeholder="profPhonePlaceholder" placeholder="<%= __('profPhonePlaceholder') %>">
-          </div>
-          <div class="profile-form-group">
-            <label class="profile-form-label"><span data-i18n="profLoc"><%= __('profLoc') %></span> <span style="font-size:0.8em;color:var(--profile-muted);font-weight:400" data-i18n="profLocAuto"><%= __('profLocAuto') %></span></label>
-            <input type="text" class="profile-input" data-i18n-placeholder="profLocPlaceholder" placeholder="<%= __('profLocPlaceholder') %>" readonly>
-          </div>
         </div>
 
         <div class="text-danger text-sm mt-3 hidden" id="profErr"></div>
@@ -93,29 +69,13 @@
       </form>
     </div>
 
-    <!-- Account Actions & History Split -->
-    <div class="profile-form-grid stagger-4">
-      
-      <!-- Account Management -->
+    <!-- Account Actions -->
+    <div class="stagger-4">
       <div class="profile-card" style="margin-bottom:0">
         <h3 class="profile-section-title">
           <svg style="width:24px;height:24px" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
           <span data-i18n="profAccountSec"><%= __('profAccountSec') %></span>
         </h3>
-        
-        <div class="profile-list-item">
-          <div class="profile-list-content">
-            <div class="profile-list-icon">
-              <svg style="width:24px;height:24px" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
-            </div>
-            <div class="profile-list-text">
-              <h4 data-i18n="profChangePwd"><%= __('profChangePwd') %></h4>
-              <p data-i18n="profUpdateAuthKey"><%= __('profUpdateAuthKey') %></p>
-            </div>
-          </div>
-          <button type="button" class="profile-btn-text" onclick="showToast('Info', 'Password update interface would open here.', 'info')" data-i18n="profUpdateBtn"><%= __('profUpdateBtn') %></button>
-        </div>
-
         <div class="profile-list-item">
           <div class="profile-list-content">
             <div class="profile-list-icon">
@@ -128,37 +88,6 @@
           </div>
           <button type="button" class="profile-btn-text profile-btn-danger" onclick="window.NIRVAAH.Auth.logout()" data-i18n="profLogoutBtn"><%= __('profLogoutBtn') %></button>
         </div>
-      </div>
-
-      <!-- Recent Activity -->
-      <div class="profile-card" style="margin-bottom:0">
-        <h3 class="profile-section-title">
-          <svg style="width:24px;height:24px" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-          <span data-i18n="profRecentActivity"><%= __('profRecentActivity') %></span>
-        </h3>
-        
-        <div class="activity-placeholder">
-          <div class="activity-icon">
-            <svg style="width:20px;height:20px" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-          </div>
-          <div class="activity-body">
-            <h4 data-i18n="profMockLeakFixed"><%= __('profMockLeakFixed') %></h4>
-            <p data-i18n="profMockLeakLoc"><%= __('profMockLeakLoc') %></p>
-          </div>
-          <div class="activity-date" data-i18n="profMock2d"><%= __('profMock2d') %></div>
-        </div>
-
-        <div class="activity-placeholder">
-          <div class="activity-icon" style="background:rgba(203, 163, 101, 0.15); color:var(--profile-gold)">
-            <svg style="width:20px;height:20px" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-          </div>
-          <div class="activity-body">
-            <h4 data-i18n="profMockPotholeRep"><%= __('profMockPotholeRep') %></h4>
-            <p data-i18n="profMockPotholeLoc"><%= __('profMockPotholeLoc') %></p>
-          </div>
-          <div class="activity-date" data-i18n="profMock4d"><%= __('profMock4d') %></div>
-        </div>
-
       </div>
 
     </div>

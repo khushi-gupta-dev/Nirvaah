@@ -11,9 +11,9 @@
 - Integrations (database, storage, real-time, third-party): MongoDB/Mongoose for data; Cloudinary/Multer for images; Socket.IO for notifications; i18n for English/Hindi; OpenFreeMap and Nominatim in browser map/report features
 - Auth approach: Separate citizen/admin accounts, bcrypt password hashing, Passport JWT bearer authentication, configurable JWT expiry, and admin-secret registration
 - Supported languages: 2 — English and Hindi
-- Tests: 2 files, 13 cases
+- Tests: 2 files, 14 cases
 - Lines of code (excluding dependencies): 22,475 lines across 89 source files with `.js`, `.ejs`, `.css`, `.html`, and `.json` extensions
 
 ## 3. Real Metrics
-- Test pass rate and coverage: 13/13 passed; 100% pass rate; 66.56% statement coverage and 78.85% branch coverage
+- Test pass rate and coverage: 14/14 passed; 100% pass rate; 66.56% statement coverage and 78.85% branch coverage
 - Endpoint latency / throughput: Local benchmark on 2026-12-21: `/api/health` averaged 5.53 ms (p95 16.99 ms), `/api/complaints` averaged 11.12 ms (p95 10.33 ms), `/api/complaints/map` averaged 2.76 ms (p95 3.35 ms), `/api/users/leaderboard` averaged 3.09 ms (p95 4.26 ms), and `/api/chatbot/data` averaged 1.13 ms (p95 1.48 ms). Health throughput was 1,756.28 requests/second at concurrency 10.

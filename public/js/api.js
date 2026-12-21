@@ -190,10 +190,6 @@ const Admin = {
     return apiFetch("/admin/users");
   },
 
-  async getPriorityDashboard(filters = {}) {
-    const qs = new URLSearchParams(filters).toString();
-    return apiFetch(`/admin/priority-dashboard?${qs}`);
-  },
 };
 
 // ============================================================

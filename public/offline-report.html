@@ -684,7 +684,22 @@ function selectCat(cat) {
 }
 
 function handleImages(f) {
-  files = [...files, ...Array.from(f)].slice(0, 5);
+  const incoming = Array.from(f);
+  const invalid = incoming.find(file => !/^image\/(jpeg|jpg|png|webp|gif)$/.test(file.type));
+  if (invalid) {
+    showToast('Invalid image', 'Only JPG, PNG, WEBP, or GIF images are allowed.', 'error');
+    return;
+  }
+  const tooLarge = incoming.find(file => file.size > 5 * 1024 * 1024);
+  if (tooLarge) {
+    showToast('Image too large', 'Each image must be 5 MB or smaller.', 'error');
+    return;
+  }
+  if (files.length + incoming.length > 5) {
+    showToast('Too many images', 'A maximum of five images is allowed.', 'error');
+    return;
+  }
+  files = [...files, ...incoming];
   document.getElementById('previewGrid').innerHTML = files.map((f,i) => 
     `<div style="position:relative;width:60px;height:60px;flex-shrink:0"><img src="${URL.createObjectURL(f)}" style="width:100%;height:100%;object-fit:cover;border-radius:6px;border:1px solid #DDD0C0;"><div style="position:absolute;top:-5px;right:-5px;background:#991b1b;color:white;width:18px;height:18px;border-radius:50%;text-align:center;line-height:18px;cursor:pointer;font-size:10px;" onclick="files.splice(${i},1);handleImages(new DataTransfer().files)">x</div></div>`
   ).join('');
@@ -693,7 +708,7 @@ function handleImages(f) {
 function goStep(n) {
   if (n > step) {
     if (step === 1 && !selCat) { document.getElementById('catErr').classList.remove('hidden'); return; }
-    if (step === 2 && !document.getElementById('title').value.trim()) { alert('Please enter a title.'); return; }
+    if (step === 2 && !document.getElementById('title').value.trim()) { showToast('Report details required', 'Enter a title before continuing.', 'error'); return; }
   }
   document.getElementById('step1').classList.add('hidden');
   document.getElementById('step2').classList.add('hidden');
@@ -758,6 +773,7 @@ function autoLocation() {
 async function saveOffline() {
   const lat = document.getElementById('lat').value; 
   if (!lat) { document.getElementById('locErr').classList.remove('hidden'); return; }
+  if (!files.length) { showToast('Image required', 'Add at least one image before saving the report.', 'error'); return; }
   if (!selCat) { document.getElementById('catErr').classList.remove('hidden'); goStep(1); return; }
   if (!document.getElementById('title').value.trim() || !document.getElementById('description').value.trim()) {
     showToast('Report details required', 'Enter a title and description before saving the report.', 'error');

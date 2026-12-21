@@ -378,18 +378,26 @@ async function saveOffline() {
   const lat = document.getElementById('lat').value;
   const lng = document.getElementById('lng').value;
   const token = localStorage.getItem('nirvaah_token');
-  await (typeof globalThis !== 'undefined' ? globalThis : self).NirvaahDB.queueComplaint({ 
-    title: document.getElementById('title').value, 
-    description: document.getElementById('description').value, 
-    category: selCat, 
-    lat, 
-    lng: document.getElementById('lng').value, 
-    address: document.getElementById('address').value,
-    images: files
-  }, token);
-  if ('serviceWorker' in navigator && 'SyncManager' in window) { const r = await navigator.serviceWorker.ready; await r.sync.register('sync-pending-complaints'); }
-  showToast('Saved Offline', 'Will sync when you reconnect.', 'info');
-  setTimeout(() => location.href = '/my-complaints', 1500);
+  try {
+    await (typeof globalThis !== 'undefined' ? globalThis : self).NirvaahDB.queueComplaint({
+      title: document.getElementById('title').value,
+      description: document.getElementById('description').value,
+      category: selCat,
+      lat,
+      lng,
+      address: document.getElementById('address').value,
+      landmark: document.getElementById('landmark').value,
+      images: files
+    }, token);
+    if ('serviceWorker' in navigator && 'SyncManager' in window) {
+      const registration = await navigator.serviceWorker.ready;
+      await registration.sync.register('sync-pending-complaints');
+    }
+    showToast('Saved Offline', 'Will sync when you reconnect.', 'info');
+    setTimeout(() => location.href = '/my-complaints', 1500);
+  } catch (error) {
+    showToast('Error', error.message || 'Could not save the report offline.', 'error');
+  }
 }
 
 function validateSubmission() {

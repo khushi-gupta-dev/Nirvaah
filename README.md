@@ -169,5 +169,5 @@ node --experimental-test-coverage --test
 ## Impact and Metrics
 
 - The current code defines 34 `/api` JSON endpoints and five Mongoose models.
-- Two test files contain 13 test cases; the suite passed 13/13 on 2026-12-21.
+- Two test files contain 14 test cases; the suite passed 14/14 on 2026-12-21.
 - Local 2026-12-21 benchmark: `/api/health` averaged 5.53 ms, `/api/complaints` averaged 11.12 ms, and health throughput was 1,756.28 requests/second at concurrency 10.
