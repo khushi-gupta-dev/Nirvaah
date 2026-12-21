@@ -17,7 +17,13 @@ const removeToken = () => localStorage.removeItem("nirvaah_token");
 
 const getUser = () => {
   const u = localStorage.getItem("nirvaah_user");
-  return u ? JSON.parse(u) : null;
+  if (!u) return null;
+  try {
+    return JSON.parse(u);
+  } catch {
+    removeUser();
+    return null;
+  }
 };
 const setUser = (user) =>
   localStorage.setItem("nirvaah_user", JSON.stringify(user));
@@ -44,7 +50,13 @@ const apiFetch = async (endpoint, options = {}) => {
     headers,
   });
 
-  const data = await response.json();
+  const text = await response.text();
+  let data;
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    data = { message: "The server returned an invalid response." };
+  }
 
   if (!response.ok) {
     const baseUrl = endpoint.split('?')[0];
@@ -53,7 +65,7 @@ const apiFetch = async (endpoint, options = {}) => {
       removeToken();
       removeUser();
       window.location.href = "/login?expired=true";
-      return;
+      throw new Error("Your session has expired.");
     }
     const error = new Error(data.message || "Request failed");
     error.status = response.status;
@@ -90,10 +102,14 @@ const Auth = {
     return data;
   },
 
-  logout() {
-    removeToken();
-    removeUser();
-    window.location.href = "/login";
+  async logout() {
+    try {
+      await apiFetch("/auth/logout", { method: "POST" });
+    } finally {
+      removeToken();
+      removeUser();
+      window.location.href = "/login";
+    }
   },
 
   async getMe() {
@@ -164,6 +180,24 @@ const Complaints = {
       body: JSON.stringify(payload),
     });
   },
+
+  async getPublicResolution(id) {
+    return apiFetch(`/complaints/${id}/resolution/public`);
+  },
+
+  async submitResolution(id, formData) {
+    return apiFetch(`/complaints/${id}/resolution`, {
+      method: "POST",
+      body: formData,
+    });
+  },
+
+  async reviewResolution(id, payload) {
+    return apiFetch(`/complaints/${id}/resolution/review`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  },
 };
 
 // ============================================================
@@ -188,6 +222,13 @@ const Admin = {
 
   async getUsers() {
     return apiFetch("/admin/users");
+  },
+
+  async updateNote(id, note) {
+    return apiFetch(`/admin/complaints/${id}/note`, {
+      method: "PATCH",
+      body: JSON.stringify({ note }),
+    });
   },
 
 };
@@ -251,6 +292,34 @@ const Users = {
   },
 };
 
+// ============================================================
+// CHATBOT API
+// ============================================================
+const Chatbot = {
+  async getData() {
+    return apiFetch("/chatbot/data");
+  },
+  async sendMessage(payload) {
+    return apiFetch("/chatbot/message", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+};
+
+// ============================================================
+// LANGUAGE API
+// ============================================================
+const Language = {
+  async getDictionary(locale) {
+    return fetch(`/lang/dict/${encodeURIComponent(locale)}`).then(async (response) => {
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Failed to load language.");
+      return data;
+    });
+  },
+};
+
 // Export for use across pages
 window.NIRVAAH = {
   getToken,
@@ -265,4 +334,6 @@ window.NIRVAAH = {
   AdminPriority,
   Notifications,
   Users,
+  Chatbot,
+  Language,
 };

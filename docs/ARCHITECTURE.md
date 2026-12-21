@@ -118,6 +118,29 @@ sequenceDiagram
     DB-->>B: 201 complaint and duplicate status
 ```
 
+## Offline complaint sync sequence
+
+```mermaid
+sequenceDiagram
+    participant C as Citizen
+    participant B as Browser
+    participant I as IndexedDB
+    participant SW as Service worker
+    participant E as Express
+    participant DB as MongoDB
+
+    C->>B: Submit report while offline
+    B->>B: Validate fields and images
+    B->>I: Store report payload and JWT
+    B->>SW: Register sync-pending-complaints
+    SW-->>B: Sync requested on connectivity
+    B->>E: POST /api/complaints with queued images
+    E->>DB: Validate and create complaint
+    DB-->>E: Created or validation result
+    E-->>B: Success or failure
+    B->>I: Remove success item or retain failed item
+```
+
 ## TRS resolution sequence
 
 ```mermaid
@@ -143,5 +166,5 @@ sequenceDiagram
 ## Notes
 
 - API authorization is enforced on protected routes. EJS page routes themselves render without a server-side authentication check.
-- The active root service worker is `public/sw.js`. The duplicate `public/pwa/sw.js` was removed during cleanup.
+- The active root service worker is `public/sw.js`. `public/pwa/sw.js` is an offline-page implementation that is not registered by the server; the root `/sw.js` remains the active PWA worker.
 - `config/seed.js` deletes existing users, admins, and complaints before inserting its demo records. Use a disposable database.

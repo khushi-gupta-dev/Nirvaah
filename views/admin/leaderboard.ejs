@@ -30,6 +30,13 @@
     <div style="max-width:800px;margin:0 auto">
       <div id="list"><div class="loading-center"><div class="spinner"></div></div></div>
     </div>
+
+    <div style="max-width:800px;margin:2rem auto 0">
+      <h2 style="margin-bottom:1rem">Registered Citizens</h2>
+      <div id="usersList" class="glass-card" style="padding:1rem;overflow-x:auto">
+        <div class="loading-center"><div class="spinner"></div></div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -42,7 +49,10 @@ if (!window.NIRVAAH?.Auth.isLoggedIn() || !window.NIRVAAH.Auth.isAdmin()) {
 const colors = ['#d4af37', '#71717a', '#b08d57']; // Gold, Silver, Bronze style
 async function loadLeaderboard() {
   try {
-    const data = await window.NIRVAAH.Users.getLeaderboard();
+    const [data, usersData] = await Promise.all([
+      window.NIRVAAH.Users.getLeaderboard(),
+      window.NIRVAAH.Admin.getUsers(),
+    ]);
     const leaders = data.leaderboard || [];
     if (!leaders.length) { 
         document.getElementById('list').innerHTML = `<div class="glass-card" style="padding:4rem;text-align:center;border:1px solid var(--border,#e5e7eb); border-radius:8px;"><h3 class="text-muted" data-i18n="noDataYet" style="font-weight:500;"><%= __('noDataYet') %></h3></div>`; 
@@ -71,6 +81,13 @@ async function loadLeaderboard() {
         </div>
       </div>`;
     }).join('');
+    const users = usersData.users || [];
+    document.getElementById('usersList').innerHTML = users.length
+      ? `<table style="width:100%;border-collapse:collapse">
+          <thead><tr><th style="text-align:left;padding:.75rem">Name</th><th style="text-align:left;padding:.75rem">Email</th><th style="text-align:right;padding:.75rem">Points</th><th style="text-align:right;padding:.75rem">Reports</th></tr></thead>
+          <tbody>${users.map(u => `<tr><td style="padding:.75rem;border-top:1px solid var(--border,#e5e7eb)">${u.name}</td><td style="padding:.75rem;border-top:1px solid var(--border,#e5e7eb)">${u.email}</td><td style="padding:.75rem;text-align:right;border-top:1px solid var(--border,#e5e7eb)">${u.points||0}</td><td style="padding:.75rem;text-align:right;border-top:1px solid var(--border,#e5e7eb)">${u.complaintsCount||0}</td></tr>`).join('')}</tbody>
+        </table>`
+      : `<p class="text-muted" style="padding:1rem">No registered citizens found.</p>`;
   } catch(e) { 
       document.getElementById('list').innerHTML = `<div class="glass-card" style="padding:4rem;text-align:center;border:1px solid var(--warning, #f59e0b); border-radius:8px;"><h3 class="text-danger" data-i18n="failedToLoadLb" style="color:#ef4444;font-weight:500;"><%= __('failedToLoadLb') %></h3></div>`; 
       console.error(e);

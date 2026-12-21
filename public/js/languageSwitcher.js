@@ -20,6 +20,8 @@
   window.switchLanguage = async function(targetLang){
     if(!targetLang || targetLang===window.currentLangCode) return;
     try {
+      const dictionaryResponse = await fetch(`/lang/dict/${encodeURIComponent(targetLang)}`);
+      if (!dictionaryResponse.ok) throw new Error('Failed to load language');
       const res = await fetch('/lang/set', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

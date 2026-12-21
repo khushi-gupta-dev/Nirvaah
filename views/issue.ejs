@@ -108,6 +108,11 @@ async function load() {
                 ${hasVoted ? '<%= __("voted") %>' : '+ Vote'}
               </button>
               ` : ''}
+              ${isOwner ? `
+              <button type="button" onclick="deleteOwnComplaint()" class="detail-vote-btn not-voted" style="color:#991B1B;border-color:#991B1B">
+                Delete
+              </button>
+              ` : ''}
             </div>
           </div>
 
@@ -219,7 +224,18 @@ async function toggleVote() {
   } catch(e) { showToast('Error', e.message, 'error'); }
 }
 
+async function deleteOwnComplaint() {
+  if (!confirm('Delete this complaint?')) return;
+  try {
+    await window.NIRVAAH.Complaints.delete(id);
+    showToast('Deleted', 'Complaint deleted successfully.', 'success');
+    setTimeout(() => { window.location.href = '/my-complaints'; }, 800);
+  } catch (error) {
+    showToast('Error', error.message || 'Failed to delete complaint.', 'error');
+  }
+}
+
 load();
-Object.assign(window, { switchImg, toggleVote });
+Object.assign(window, { switchImg, toggleVote, deleteOwnComplaint });
 </script>
 </body></html>

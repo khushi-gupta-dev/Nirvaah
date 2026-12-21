@@ -245,12 +245,11 @@ document.addEventListener("DOMContentLoaded", () => {
     showTyping();
     try {
       if (!welcomeLoaded) {
-        const resWelcome = await fetch("/api/chatbot/message", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "welcome" }),
-        });
-        const welcomeData = await resWelcome.json();
+        const resWelcome = await window.NIRVAAH?.Chatbot.sendMessage({ action: "welcome" });
+        if (window.NIRVAAH?.Chatbot.getData) {
+          await window.NIRVAAH.Chatbot.getData().catch(() => null);
+        }
+        const welcomeData = resWelcome;
         if (welcomeData.success) {
           appendMessage(translations[currentLang].responses.welcome, "bot");
           welcomeLoaded = true;
@@ -313,12 +312,7 @@ document.addEventListener("DOMContentLoaded", () => {
       showTyping();
 
       try {
-        const response = await fetch("/api/chatbot/message", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: msg }),
-        });
-        const data = await response.json();
+        const data = await window.NIRVAAH.Chatbot.sendMessage({ message: msg });
         hideTyping();
         const translatedReply = translateResponse(
           data.success ? data.reply : translations[currentLang].responses.error,

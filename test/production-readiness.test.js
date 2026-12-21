@@ -116,3 +116,23 @@ test("automatic sync shows feedback only for successful or failed queued items",
   assert.doesNotMatch(pwa, /btn\.style\.display\s*=\s*["']flex["']/);
   assert.match(pwa, /display:\s*none\s*!important/);
 });
+
+test("frontend exposes remaining backend workflows", () => {
+  const api = fs.readFileSync(projectPath("public/js/api.js"), "utf8");
+  const complaint = fs.readFileSync(projectPath("views/complaint.ejs"), "utf8");
+  const issue = fs.readFileSync(projectPath("views/issue.ejs"), "utf8");
+  const leaderboard = fs.readFileSync(projectPath("views/admin/leaderboard.ejs"), "utf8");
+  const priority = fs.readFileSync(projectPath("views/admin/priority-dashboard.ejs"), "utf8");
+
+  assert.match(api, /\/auth\/logout/);
+  assert.match(api, /\/admin\/users/);
+  assert.match(api, /\/admin-priority\/jobs\/escalation/);
+  assert.match(api, /\/admin-priority\/jobs\/deadline-alerts/);
+  assert.match(api, /\/chatbot\/data/);
+  assert.match(api, /\/lang\/dict/);
+  assert.match(complaint, /deleteOwnComplaint/);
+  assert.match(issue, /deleteOwnComplaint/);
+  assert.match(leaderboard, /Admin\.getUsers/);
+  assert.match(priority, /runEscalation/);
+  assert.match(priority, /runDeadlineAlerts/);
+});

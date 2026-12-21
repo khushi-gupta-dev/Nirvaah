@@ -512,13 +512,7 @@ async function submitResolution() {
   fd.append('notes', document.getElementById('resNotes')?.value || '');
 
   try {
-    const resp = await fetch(`/api/complaints/${id}/resolution`, {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${window.NIRVAAH.getToken()}` },
-      body: fd,
-    });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error(data.message || 'Submission failed');
+    const data = await window.NIRVAAH.Complaints.submitResolution(id, fd);
 
     if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
     showToast('Resolved ✅', data.message, 'success');
@@ -536,16 +530,7 @@ async function doReview(decision) {
   const notes = notesEl ? notesEl.value.trim() : '';
   if (!confirm(`Are you sure you want to ${decision === 'approved' ? 'approve' : 'reject'} this resolution?`)) return;
   try {
-    const resp = await fetch(`/api/complaints/${id}/resolution/review`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${window.NIRVAAH.getToken()}`
-      },
-      body: JSON.stringify({ decision, notes }),
-    });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error(data.message || 'Review failed');
+    const data = await window.NIRVAAH.Complaints.reviewResolution(id, { decision, notes });
     showToast(decision === 'approved' ? 'Approved ✅' : 'Rejected 🔴', data.message, 'success');
     setTimeout(() => load(), 1200);
   } catch(e) {
@@ -568,16 +553,7 @@ async function saveAdminNote(cid) {
   const input = document.getElementById('adminNoteInput');
   const note = input?.value ?? '';
   try {
-    const resp = await fetch(`/api/admin/complaints/${cid}/note`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${window.NIRVAAH.getToken()}`
-      },
-      body: JSON.stringify({ note })
-    });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error(data.message || 'Failed to save admin note');
+    const data = await window.NIRVAAH.Admin.updateNote(cid, note);
     if (input) input.value = data.adminNote;
     showToast('Saved', 'Admin note saved successfully', 'success');
   } catch (e) {
@@ -588,12 +564,7 @@ async function saveAdminNote(cid) {
 async function deleteComplaint(cid) {
   if (!confirm('Are you sure you want to delete this complaint?')) return;
   try {
-    const res = await fetch(`/api/complaints/${cid}`, {
-      method: 'DELETE',
-      headers: { 'Authorization': `Bearer ${window.NIRVAAH.getToken()}` }
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Failed to delete');
+    await window.NIRVAAH.Complaints.delete(cid);
     showToast('Deleted', 'Complaint deleted successfully', 'success');
     setTimeout(() => { window.location.href = '/admin/complaints'; }, 1000);
   } catch(e) {

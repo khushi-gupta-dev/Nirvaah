@@ -12,11 +12,12 @@ node --experimental-test-coverage --test
 ## Overall result
 
 - Test files: 2
-- Test cases: 14
-- Passed: 14
+- Test cases: 16
+- Passed: 16
 - Failed: 0
 - Pass rate: 100%
-- Total duration: 605.083 ms for the coverage run
+- Total duration: 562.299 ms for the latest test run
+- Coverage command: 597.727 ms; 16/16 cases passed
 - Statement coverage: 66.56%
 - Branch coverage: 78.85%
 
@@ -28,6 +29,8 @@ node --experimental-test-coverage --test
 | Authentication route/UI tests | 2 | 2/0 | auth.js 100%, authController 20.44% | auth.js 100% |
 | PWA manifest and root worker test | 1 | 1/0 | Not isolated | Not isolated |
 | Offline reconnect and service-worker wiring | 1 | 1/0 | Not isolated | Not isolated |
+| Automatic sync feedback | 1 | 1/0 | Not isolated | Not isolated |
+| Frontend/backend workflow coverage | 1 | 1/0 | Not isolated | Not isolated |
 | Complaint validation | 4 | 4/0 | 96.67% | 90.91% |
 | Haversine and India bounds | 3 | 3/0 | 100% | 100% |
 

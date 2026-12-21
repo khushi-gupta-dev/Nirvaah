@@ -48,6 +48,10 @@ NIRVAAH provides a web app where residents submit geolocated reports, browse nea
 | Quality and middleware | express-validator, Helmet, CORS, compression, Morgan | Validates selected inputs and provides HTTP security headers, origin controls, compression, and request logs. |
 | Localization and offline | i18n, IndexedDB, service workers | Supports English/Hindi UI and queues reports for later sync. |
 
+## Offline Reporting
+
+Citizens can validate and queue complaint reports locally when internet is unavailable. IndexedDB stores report details and images; the service worker automatically retries queued reports on reconnect. The app shows feedback only after a real queued report succeeds or fails.
+
 ## Architecture
 
 The Express server hosts EJS pages, static/PWA assets, JSON API routes, and Socket.IO. Controllers use Mongoose models for MongoDB, Cloudinary for images, and services for priority deadlines and scheduled jobs. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for request flow, data relationships, and the diagram.
@@ -156,7 +160,7 @@ node --experimental-test-coverage --test
 - Registration/login use express-validator; Mongoose schemas and route handlers perform additional checks.
 - Image uploads filter image MIME types and limit file sizes and counts.
 - Production startup checks required configuration. The error handler hides stack traces and internal 500 details in production.
-- The test suite checks production error responses, password-login route/UI behavior, and PWA icon caching.
+- The test suite checks production errors, password-login behavior, PWA assets, route/frontend coverage, complaint validation, geospatial helpers, and offline sync wiring.
 - EJS page routes render pages without server-side authentication; protected API data is guarded separately.
 
 ## Challenges and Learnings
@@ -169,5 +173,5 @@ node --experimental-test-coverage --test
 ## Impact and Metrics
 
 - The current code defines 34 `/api` JSON endpoints and five Mongoose models.
-- Two test files contain 14 test cases; the suite passed 14/14 on 2026-12-21.
+- Two test files contain 16 test cases; the suite passed 16/16 on 2026-12-21.
 - Local 2026-12-21 benchmark: `/api/health` averaged 5.53 ms, `/api/complaints` averaged 11.12 ms, and health throughput was 1,756.28 requests/second at concurrency 10.
